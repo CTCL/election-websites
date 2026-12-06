@@ -1,12 +1,26 @@
+# pull_request_target is deliberate here, not an oversight: this job never
+# checks out PR code, so it doesn't have the usual pull_request_target risk
+# (running untrusted code with write-level secrets). Using plain pull_request
+# instead would let any same-repo collaborator edit this file in their own PR
+# to neuter the dependabot-only check and self-approve, since pull_request
+# runs the workflow YAML from the PR's own branch rather than the base
+# branch. pull_request_target always reads the workflow from the base
+# branch, so a PR can't rewrite the rules it's judged by.
 name: Auto approve
 
-on: pull_request_target
+on:
+  pull_request_target:
 
 jobs:
   auto-approve:
+    name: Auto approve
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
-    if: github.actor == 'dependabot[bot]'
+    # Both the PR's author and whoever triggered this run (e.g. pushed the latest
+    # commit) must be Dependabot, so a human pushing onto a Dependabot branch
+    # doesn't get an automatic approval.
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
     steps:
-      - uses: hmarr/auto-approve-action@v4
+      - name: Approve Dependabot pull request
+        uses: hmarr/auto-approve-action@f0939ea97e9205ef24d872e76833fa908a770363 # v4.0.0
